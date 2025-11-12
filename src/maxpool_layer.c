@@ -1,6 +1,8 @@
 #include "maxpool_layer.h"
 #include "cuda.h"
 #include <stdio.h>
+#include <float.h>
+#include "numa_malloc.h"
 
 image get_maxpool_image(maxpool_layer l)
 {
@@ -35,9 +37,9 @@ maxpool_layer make_maxpool_layer(int batch, int h, int w, int c, int size, int s
     l.size = size;
     l.stride = stride;
     int output_size = l.out_h * l.out_w * l.out_c * batch;
-    l.indexes = calloc(output_size, sizeof(int));
-    l.output =  calloc(output_size, sizeof(float));
-    l.delta =   calloc(output_size, sizeof(float));
+    l.indexes = numa_calloc_onnode(output_size, sizeof(int), NUMA_APROX_NODE);
+    l.output =  numa_calloc_onnode(output_size, sizeof(float), NUMA_APROX_NODE);
+    l.delta =   numa_calloc_onnode(output_size, sizeof(float), NUMA_APROX_NODE);
     l.forward = forward_maxpool_layer;
     l.backward = backward_maxpool_layer;
     #ifdef GPU

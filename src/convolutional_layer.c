@@ -7,6 +7,7 @@
 #include "gemm.h"
 #include <stdio.h>
 #include <time.h>
+#include "numa_malloc.h"
 
 #ifdef AI2
 #include "xnor_layer.h"
@@ -192,11 +193,11 @@ convolutional_layer make_convolutional_layer(int batch, int h, int w, int c, int
     l.pad = padding;
     l.batch_normalize = batch_normalize;
 
-    l.weights = calloc(c/groups*n*size*size, sizeof(float));
-    l.weight_updates = calloc(c/groups*n*size*size, sizeof(float));
+    l.weights = numa_calloc_onnode(c/groups*n*size*size, sizeof(float), NUMA_APROX_NODE);
+    l.weight_updates = numa_calloc_onnode(c/groups*n*size*size, sizeof(float), NUMA_APROX_NODE);
 
-    l.biases = calloc(n, sizeof(float));
-    l.bias_updates = calloc(n, sizeof(float));
+    l.biases = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+    l.bias_updates = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
 
     l.nweights = c/groups*n*size*size;
     l.nbiases = n;
@@ -215,47 +216,47 @@ convolutional_layer make_convolutional_layer(int batch, int h, int w, int c, int
     l.outputs = l.out_h * l.out_w * l.out_c;
     l.inputs = l.w * l.h * l.c;
 
-    l.output = calloc(l.batch*l.outputs, sizeof(float));
-    l.delta  = calloc(l.batch*l.outputs, sizeof(float));
+    l.output = numa_calloc_onnode(l.batch*l.outputs, sizeof(float), NUMA_APROX_NODE);
+    l.delta  = numa_calloc_onnode(l.batch*l.outputs, sizeof(float), NUMA_APROX_NODE);
 
     l.forward = forward_convolutional_layer;
     l.backward = backward_convolutional_layer;
     l.update = update_convolutional_layer;
     if(binary){
-        l.binary_weights = calloc(l.nweights, sizeof(float));
-        l.cweights = calloc(l.nweights, sizeof(char));
-        l.scales = calloc(n, sizeof(float));
+        l.binary_weights = numa_calloc_onnode(l.nweights, sizeof(float), NUMA_APROX_NODE);
+        l.cweights = numa_calloc_onnode(l.nweights, sizeof(char), NUMA_APROX_NODE);
+        l.scales = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
     }
     if(xnor){
-        l.binary_weights = calloc(l.nweights, sizeof(float));
-        l.binary_input = calloc(l.inputs*l.batch, sizeof(float));
+        l.binary_weights = numa_calloc_onnode(l.nweights, sizeof(float), NUMA_APROX_NODE);
+        l.binary_input = numa_calloc_onnode(l.inputs*l.batch, sizeof(float), NUMA_APROX_NODE);
     }
 
     if(batch_normalize){
-        l.scales = calloc(n, sizeof(float));
-        l.scale_updates = calloc(n, sizeof(float));
+        l.scales = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.scale_updates = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
         for(i = 0; i < n; ++i){
             l.scales[i] = 1;
         }
 
-        l.mean = calloc(n, sizeof(float));
-        l.variance = calloc(n, sizeof(float));
+        l.mean = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.variance = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
 
-        l.mean_delta = calloc(n, sizeof(float));
-        l.variance_delta = calloc(n, sizeof(float));
+        l.mean_delta = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.variance_delta = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
 
-        l.rolling_mean = calloc(n, sizeof(float));
-        l.rolling_variance = calloc(n, sizeof(float));
-        l.x = calloc(l.batch*l.outputs, sizeof(float));
-        l.x_norm = calloc(l.batch*l.outputs, sizeof(float));
+        l.rolling_mean = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.rolling_variance = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.x = numa_calloc_onnode(l.batch*l.outputs, sizeof(float), NUMA_APROX_NODE);
+        l.x_norm = numa_calloc_onnode(l.batch*l.outputs, sizeof(float), NUMA_APROX_NODE);
     }
     if(adam){
-        l.m = calloc(l.nweights, sizeof(float));
-        l.v = calloc(l.nweights, sizeof(float));
-        l.bias_m = calloc(n, sizeof(float));
-        l.scale_m = calloc(n, sizeof(float));
-        l.bias_v = calloc(n, sizeof(float));
-        l.scale_v = calloc(n, sizeof(float));
+        l.m = numa_calloc_onnode(l.nweights, sizeof(float), NUMA_APROX_NODE);
+        l.v = numa_calloc_onnode(l.nweights, sizeof(float), NUMA_APROX_NODE);
+        l.bias_m = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.scale_m = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.bias_v = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
+        l.scale_v = numa_calloc_onnode(n, sizeof(float), NUMA_APROX_NODE);
     }
 
 #ifdef GPU
@@ -590,7 +591,7 @@ void rescale_weights(convolutional_layer l, float scale, float trans)
 
 image *get_weights(convolutional_layer l)
 {
-    image *weights = calloc(l.n, sizeof(image));
+    image *weights = numa_calloc_onnode(l.n, sizeof(image), NUMA_APROX_NODE);
     int i;
     for(i = 0; i < l.n; ++i){
         weights[i] = copy_image(get_convolutional_weight(l, i));

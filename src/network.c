@@ -31,6 +31,7 @@
 #include "shortcut_layer.h"
 #include "parser.h"
 #include "data.h"
+#include "numa_malloc.h"
 
 load_args get_base_args(network *net)
 {
@@ -414,7 +415,7 @@ int resize_network(network *net, int w, int h)
     net->output = out.output;
     free(net->input);
     free(net->truth);
-    net->input = calloc(net->inputs*net->batch, sizeof(float));
+    net->input = numa_calloc_onnode(net->inputs*net->batch, sizeof(float),NUMA_APROX_NODE );
     net->truth = calloc(net->truths*net->batch, sizeof(float));
 #ifdef GPU
     if(gpu_index >= 0){

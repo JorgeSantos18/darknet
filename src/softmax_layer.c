@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <assert.h>
+#include "numa_malloc.h"
 
 softmax_layer make_softmax_layer(int batch, int inputs, int groups)
 {

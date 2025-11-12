@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include <assert.h>
+#include "numa_malloc.h"
 
 layer make_shortcut_layer(int batch, int index, int w, int h, int c, int w2, int h2, int c2)
 {
@@ -23,8 +24,8 @@ layer make_shortcut_layer(int batch, int index, int w, int h, int c, int w2, int
 
     l.index = index;
 
-    l.delta =  calloc(l.outputs*batch, sizeof(float));
-    l.output = calloc(l.outputs*batch, sizeof(float));;
+    l.delta =  numa_calloc_onnode(l.outputs*batch, sizeof(float), NUMA_APROX_NODE);;
+    l.output = numa_calloc_onnode(l.outputs*batch, sizeof(float), NUMA_APROX_NODE);;
 
     l.forward = forward_shortcut_layer;
     l.backward = backward_shortcut_layer;
